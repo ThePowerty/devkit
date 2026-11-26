@@ -1,0 +1,122 @@
+@if (!page) {
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span></span>{{ state.t('BANCO DE TRABAJO PARA DESARROLLO','DEVELOPER WORKBENCH') }}</p>
+      <h1 id="home-title">{{ state.t('Tu kit de','Your developer') }}<br><em>{{ state.t('desarrollo.','toolkit.') }}</em></h1>
+      <p class="hero-description">{{ state.t('Formatea, convierte y depura con herramientas que se ejecutan en tu navegador.', 'Format, convert and debug with tools that run right in your browser.') }}</p>
+      <a href="#tool-catalog" class="button primary" (click)="explore($event)"><dk-icon name="layout-grid" />{{ state.t('Explorar herramientas','Explore tools') }}<dk-icon name="arrow-down" /></a>
+    </div>
+    <div class="hero-visual">
+      <div class="terminal-card" aria-label="JSON">
+        <div class="terminal-header"><span class="terminal-lights"><i></i><i></i><i></i></span><span>devkit.json</span><dk-icon name="terminal" /></div>
+        <pre><span class="line-no">1</span> {{ '{' }}
+<span class="line-no">2</span>   <span class="token-key">"project"</span>: <span class="token-string">"DevKit"</span>,
+<span class="line-no">3</span>   <span class="token-key">"tools"</span>: <span class="token-number">{{ total }}</span>,
+<span class="line-no">4</span>   <span class="token-key">"local"</span>: <span class="token-number">true</span>
+<span class="line-no">5</span> {{ '}' }}</pre>
+        <div class="terminal-footer">
+          <span><dk-icon name="check" /> JSON {{ state.t('válido','valid') }}</span>
+          <a routerLink="/tool/json-format" [queryParams]="{ example: '1' }">{{ state.t('Probar ejemplo','Try example') }} <dk-icon name="arrow-up-right" /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+}
+@if (page === 'favorites') {
+  <div class="page-heading"><span class="tool-icon"><dk-icon name="star" /></span><h1>{{ title() }}</h1>
+    <p>{{ state.t('Organiza las herramientas que más utilizas.', 'Organize the tools you use most.') }}</p>
+  </div>
+  @if (favorites().length) {
+    <div class="favorite-list" cdkDropList [cdkDropListData]="favorites()" (cdkDropListDropped)="drop($event)">
+      @for (tool of favorites(); track tool.id; let index = $index; let first = $first; let last = $last) {
+        <div class="row-item" cdkDrag>
+          <span class="drag-handle" cdkDragHandle aria-hidden="true">⠿</span><dk-icon [name]="tool.icon" />
+          <a [routerLink]="tool.route">{{ state.label(tool.name) }}</a>
+          <button class="icon-button" type="button" (click)="state.moveFavorite(index,index - 1)" [disabled]="first" [attr.aria-label]="state.t('Mover arriba','Move up') + ' · ' + state.label(tool.name)"><dk-icon name="arrow-up" /></button>
+          <button class="icon-button" type="button" (click)="state.moveFavorite(index,index + 1)" [disabled]="last" [attr.aria-label]="state.t('Mover abajo','Move down') + ' · ' + state.label(tool.name)"><dk-icon name="arrow-down" /></button>
+          <button class="icon-button" type="button" (click)="state.toggleFavorite(tool.id)" [attr.aria-label]="state.t('Quitar de favoritos','Remove from favorites') + ' · ' + state.label(tool.name)"><dk-icon name="x" /></button>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="empty">{{ state.t('Pulsa la estrella de una herramienta para añadirla aquí.', 'Star a tool to add it here.') }} <a routerLink="/">{{ state.t('Explorar herramientas','Explore tools') }}</a></p>
+  }
+} @else if (page === 'recent') {
+  <div class="page-heading"><span class="tool-icon"><dk-icon name="clock-3" /></span><h1>{{ title() }}</h1>
+    <p>{{ state.t('Consulta el último acceso y la frecuencia de uso.', 'See last access and frequency of use.') }}</p>
+  </div>
+  @if (!state.prefs().trackHistory) { <p class="notice">{{ state.t('El seguimiento local está desactivado.', 'Local history tracking is off.') }}</p> }
+  @if (recents().length) {
+    <div class="controls">
+      @if (confirmClear()) {
+        <span>{{ state.t('¿Eliminar todo el historial?', 'Delete all history?') }}</span>
+        <button class="button danger" (click)="state.removeRecent(); confirmClear.set(false)">{{ state.t('Eliminar historial','Delete history') }}</button>
+        <button class="button" (click)="confirmClear.set(false)">{{ state.t('Cancelar','Cancel') }}</button>
+      } @else {
+        <button class="button" (click)="confirmClear.set(true)"><dk-icon name="trash-2" />{{ state.t('Limpiar historial','Clear history') }}</button>
+      }
+    </div>
+    <div class="favorite-list">
+      @for (entry of recents(); track entry.id) {
+        <div class="row-item recent-row">
+          <dk-icon [name]="entry.tool.icon" /><a [routerLink]="entry.tool.route">{{ state.label(entry.tool.name) }}</a>
+          <small>{{ stamp(entry.opened) }} · {{ entry.visits }} {{ state.t('accesos','visits') }}</small>
+          <button class="icon-button" type="button" (click)="state.removeRecent(entry.id)" [attr.aria-label]="state.t('Eliminar del historial','Remove from history') + ' · ' + state.label(entry.tool.name)"><dk-icon name="x" /></button>
+        </div>
+      }
+    </div>
+  } @else { <p class="empty">{{ state.t('Las herramientas que abras aparecerán aquí.', 'Tools you open will appear here.') }}</p> }
+} @else {
+  @if (page) {
+    <div class="page-heading">
+      <span class="tool-icon"><dk-icon [name]="category()?.icon ?? 'layout-grid'" /></span><h1>{{ category() ? title() : state.t('Categoría no disponible','Category unavailable') }}</h1>
+      <a routerLink="/">{{ state.t('Volver al catálogo','Back to catalog') }}</a>
+    </div>
+  }
+  <section class="catalog" id="tool-catalog" #catalog tabindex="-1">
+    <div class="section-heading">
+      <div><h2>{{ page ? state.t('Herramientas','Tools') : state.t('Todas las herramientas','All tools') }}</h2>
+        <p aria-live="polite">{{ visible().length }} {{ state.t('herramientas disponibles','tools available') }}</p>
+      </div>
+      <label class="catalog-search"><dk-icon name="search" />
+        <input type="search" [attr.aria-label]="state.t('Filtrar catálogo','Filter catalog')" [placeholder]="state.t('Filtrar catálogo…','Filter catalog…')"
+          (input)="query.set($any($event.target).value)">
+      </label>
+    </div>
+    @if (!page) {
+      <div class="filter-bar" role="group" [attr.aria-label]="state.t('Filtrar por categoría','Filter by category')">
+        <button type="button" [attr.aria-pressed]="filter() === ''" (click)="filter.set('')"><dk-icon name="layout-grid" />{{ state.t('Todas','All') }}</button>
+        @for (item of categories; track item.id) {
+          <button type="button" [attr.aria-pressed]="filter() === item.id" (click)="filter.set(item.id)"><dk-icon [name]="item.icon" />{{ state.label(item.label) }}</button>
+        }
+      </div>
+    }
+    <div class="tool-grid">
+      @for (tool of visible(); track tool.id) { <dk-tool-card [tool]="tool" /> }
+    </div>
+    @if (!visible().length) { <p class="empty">{{ state.t('No hay resultados para esta búsqueda.', 'No results match this search.') }}</p> }
+  </section>
+  @if (!page) {
+    <div class="dashboard-extras">
+      <section class="extra">
+        <header><h2><dk-icon name="star" />{{ state.t('Favoritos','Favorites') }}</h2><a routerLink="/favorites">{{ state.t('Ver todos','View all') }}</a></header>
+        @for (tool of favorites().slice(0, 3); track tool.id) { <a class="mini-link" [routerLink]="tool.route"><dk-icon [name]="tool.icon" />{{ state.label(tool.name) }}</a> }
+        @empty { <p>{{ state.t('Marca una herramienta con la estrella para acceder a ella aquí.', 'Star a tool to access it here.') }}</p> }
+      </section>
+      <section class="extra">
+        <header><h2><dk-icon name="clock-3" />{{ state.t('Recientes','Recent') }}</h2><a routerLink="/recent">{{ state.t('Ver todos','View all') }}</a></header>
+        @for (entry of recents().slice(0, 3); track entry.id) { <a class="mini-link" [routerLink]="entry.tool.route"><dk-icon [name]="entry.tool.icon" />{{ state.label(entry.tool.name) }}</a> }
+        @empty { <p>{{ state.t('Aquí aparecerán las herramientas que abras.', 'Tools you open will appear here.') }}</p> }
+      </section>
+      <section class="extra">
+        <header><h2><dk-icon name="workflow" />Workflows</h2><a routerLink="/workflows">{{ state.t('Ver roadmap','View roadmap') }}</a></header>
+        <p>{{ state.t('La ejecución de workflows está prevista para la Fase 4.', 'Workflow execution is planned for Phase 4.') }}</p>
+      </section>
+    </div>
+    <section class="recommended"><h2>{{ state.t('Recomendadas para empezar','Recommended to get started') }}</h2>
+      <div class="filter-bar">@for (tool of featured; track tool.id) {
+        <a class="button" [routerLink]="tool.route"><dk-icon [name]="tool.icon" />{{ state.label(tool.name) }}</a>
+      }</div>
+    </section>
+  }
+}

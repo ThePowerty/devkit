@@ -1,0 +1,20 @@
+name: Error
+description: Informa de un comportamiento incorrecto.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Pasos con datos de prueba
+      description: Evita incluir archivos personales, contraseñas y tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Resultado observado y esperado
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Navegador y versión

@@ -1,0 +1,13 @@
+name: Mejora
+description: Propón una mejora para DevKit.
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Qué quieres conseguir
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Ejemplo de uso

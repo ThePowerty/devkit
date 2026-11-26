@@ -1,0 +1,72 @@
+# DevKit by NXDLabs
+
+**Everything a developer needs, right in the browser.**
+
+DevKit reúne herramientas de desarrollo, datos, redes y criptografía en un espacio de trabajo bilingüe. Las herramientas del MVP procesan sus entradas en el navegador. La distribución de producción es estática y funciona en GitHub Pages.
+
+**Demo pública** · [DevKit en GitHub Pages](https://thepowerty.github.io/devkit/)
+
+![Dashboard de DevKit](docs/img/dashboard.png)
+
+![Formateador JSON en DevKit](docs/img/json-workbench.png)
+
+## Herramientas del MVP
+
+| Categoría | Herramientas |
+| --- | --- |
+| JSON y datos | Formateador/minificador JSON y validador JSON |
+| Codificación | Base64/Base64URL, componentes URL y timestamps Unix/ISO |
+| Seguridad | UUID v4/v7, contraseñas, hashes e inspección JWT |
+| Redes y sistemas | IPv4 y CIDR |
+| Desarrollo | Regex, comparación de texto y Markdown |
+| Diseño | Conversión HEX, RGB(A), HSL(A) y HSV(A) |
+
+El dashboard y las rutas se alimentan de un catálogo de 14 herramientas. Incluye búsqueda bilingüe por nombres y sinónimos, paleta Ctrl/Cmd + K, favoritos reordenables, historial opcional, temas claro/oscuro/sistema y preferencias importables. Ctrl/Cmd + Intro ejecuta la herramienta abierta.
+
+La identidad combina índigo, cian y fondos azulados, con Inter, JetBrains Mono y Lucide. Consulta [DESIGN.md](DESIGN.md) y el [contrato de interacción](UX-CONTRACT.md).
+
+## Desarrollo local
+
+Usa Node 24.15 o superior dentro de la rama 24. Las versiones de Node y TypeScript compatibles con Angular 22 se detallan en [la referencia de Angular](https://angular.dev/reference/versions).
+
+```sh
+npm ci
+npm start
+```
+
+Abre `http://localhost:4200/`. Para verificar el build de Pages localmente:
+
+```sh
+npm test
+npm run build:pages
+npx playwright install chromium
+npm run test:e2e
+npm run preview
+```
+
+El servidor de previsualización se abre en `http://127.0.0.1:4200/devkit/`. Playwright arranca su propio servidor si esa URL no está disponible.
+
+## Arquitectura
+
+- `src/app/core` contiene el registro tipado, la búsqueda, las preferencias y los metadatos del historial. Utiliza Signals, LocalStorage y Dexie.
+- `src/app/layout` y `src/app/features` contienen componentes standalone, rutas diferidas, Angular CDK y el formulario reactivo compartido. Tailwind y los tokens CSS viven en `src/styles.css`.
+- `src/app/tools` define contratos de solicitud y resultado, y carga módulos de dominio por demanda. Regex y diff se ejecutan en un Web Worker cancelable. Web Crypto calcula hashes SHA y genera valores aleatorios.
+- `tests/unit` verifica algoritmos y vectores de referencia. `tests/e2e` comprueba rutas, privacidad, persistencia, accesibilidad automatizada y el build bajo la subruta de Pages.
+
+Consulta [cómo añadir una herramienta](docs/ADDING_A_TOOL.md).
+
+## GitHub Pages
+
+En el repositorio, selecciona **Settings → Pages → Source → GitHub Actions**. El workflow de `.github/workflows/pages.yml` verifica pull requests y publica desde `main` si pasan las pruebas y la compilación. Usa el nombre del repositorio para el prefijo por defecto. Define la variable de repositorio `DEVKIT_BASE_PATH` con barras inicial y final para cambiarlo. Para servir con dominio personalizado desde la raíz, usa `/`.
+
+Las rutas hash se conservan al recargar. Las fuentes, los iconos y los workers se resuelven bajo el prefijo del build. GitHub Pages entrega los archivos de `dist/devkit/browser`.
+
+## Privacidad y límites
+
+Las entradas e intermedios permanecen en memoria. Los favoritos y preferencias se guardan en LocalStorage. IndexedDB guarda el identificador, la hora de apertura y el número de accesos de cada herramienta cuando el historial está activo. La página **Privacidad** describe las operaciones de almacenamiento y conexión.
+
+Los editores aceptan hasta 1 MiB por entrada. Regex y diff tienen un plazo de ejecución. La vista previa Markdown escapa HTML incrustado y mantiene las imágenes sin cargar. El inspector JWT decodifica el contenido sin verificar la firma. MD5 y SHA-1 se incluyen para comprobaciones heredadas.
+
+[Roadmap](ROADMAP.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Licencia MIT](LICENSE)
+
+Desarrollado por **NXDLabs**.

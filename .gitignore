@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+.npm-cache/
+.runtime/
+playwright-report/
+test-results/
+*.log
+public/icons/

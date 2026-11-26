@@ -1,0 +1,144 @@
+@if (tool(); as item) {
+  <div class="tool-page">
+    <nav class="tool-breadcrumb" [attr.aria-label]="state.t('Ruta de navegación','Breadcrumb')">
+      <a routerLink="/">{{ state.t('Herramientas','Tools') }}</a><dk-icon name="chevron-right" />
+      @if (category(); as group) { <a [routerLink]="['/category', group.id]">{{ state.label(group.label) }}</a><dk-icon name="chevron-right" /> }
+      <span aria-current="page">{{ state.label(item.name) }}</span>
+    </nav>
+    <div class="page-heading tool-heading" [attr.data-category]="item.category">
+      <span class="tool-icon"><dk-icon [name]="item.icon" /></span>
+      <div><h1>{{ state.label(item.name) }}</h1><p>{{ state.label(item.description) }}</p></div>
+      <button type="button" class="button favorite-button" [class.starred]="favorite()" [attr.aria-pressed]="favorite()" (click)="toggleFavorite(item)">
+        <dk-icon name="star" />{{ state.t('Favorito','Favorite') }}
+      </button>
+    </div>
+    @if (definition(); as def) {
+      <form class="workbench" novalidate (submit)="$event.preventDefault(); run()" (keydown)="shortcut($event)" [attr.aria-busy]="busy()">
+        <div class="workbench-toolbar">
+          <div class="controls" [formGroup]="options">
+            @for (option of def.options ?? []; track option.key) {
+              <label class="field" [for]="'option-' + option.key">
+                <span>{{ state.label(option.label) }}</span>
+                @switch (option.kind) {
+                  @case ('select') {
+                    <select [id]="'option-' + option.key" [formControlName]="option.key" (change)="edited()">
+                      @for (pair of option.items; track pair[0]) { <option [value]="pair[0]">{{ state.label(pair[1]) }}</option> }
+                    </select>
+                  }
+                  @case ('number') {
+                    <input type="number" [id]="'option-' + option.key" [formControlName]="option.key"
+                      [min]="option.min" [max]="option.max" (input)="edited()">
+                  }
+                  @default {
+                    <input class="code-option" type="text" autocomplete="off" [id]="'option-' + option.key"
+                      [formControlName]="option.key" [maxLength]="option.key === 'pattern' ? 2048 : 12" (input)="edited()">
+                  }
+                }
+              </label>
+            }
+          </div>
+          <div class="controls action-group">
+            @if (def.example) {
+              <button class="button" type="button" (click)="example()"><dk-icon name="file-text" />{{ state.t('Cargar ejemplo','Load example') }}</button>
+            }
+            <button class="button primary" type="submit" [disabled]="busy()"><dk-icon name="play" />
+              {{ busy() ? state.t('Procesando…','Processing…') : def.action ? state.label(def.action) : state.t('Procesar','Process') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="editors" [class.single-editor]="item.input === 'none'" [style.--split]="divide() + '%'">
+          @if (item.input !== 'none') {
+            <section class="editor-panel">
+              <div class="panel-header">
+                <label for="tool-input"><dk-icon name="terminal" />{{ def.inputLabel ? state.label(def.inputLabel) : state.t('Entrada','Input') }}</label>
+                <div>
+                  @if (item.id === 'color') {
+                    <input class="color-picker" type="color" value="#6366f1" [attr.aria-label]="state.t('Elegir color','Pick a color')" (change)="navigateExampleColor($event)">
+                  }
+                  <input type="file" #fileInput hidden autocomplete="off" (change)="importFile($event)">
+                  <button type="button" class="icon-button" [title]="state.t('Importar archivo','Import file')" [attr.aria-label]="state.t('Importar archivo','Import file')" (click)="fileInput.click()"><dk-icon name="upload" /></button>
+                  <button type="button" class="icon-button" [title]="state.t('Limpiar','Clear')" [attr.aria-label]="state.t('Limpiar','Clear')" (click)="clear()"><dk-icon name="trash-2" /></button>
+                </div>
+              </div>
+              <textarea class="resize-none" id="tool-input" [class.half-input]="def.secondaryLabel" [formControl]="input" (input)="edited()" autocomplete="off"
+                spellcheck="false" [placeholder]="state.t('Pega o escribe aquí…','Paste or type here…')"></textarea>
+              @if (def.secondaryLabel) {
+                <div class="panel-header panel-divider">
+                  <label for="secondary-input">{{ state.label(def.secondaryLabel) }}</label>
+                  <input type="file" #secondaryFile hidden (change)="importFile($event, secondary)">
+                  <button class="icon-button" type="button" (click)="secondaryFile.click()" [attr.aria-label]="state.t('Importar texto modificado','Import modified text')"><dk-icon name="upload" /></button>
+                </div>
+                <textarea class="half-input resize-none" id="secondary-input" [formControl]="secondary" (input)="edited()" spellcheck="false" autocomplete="off"></textarea>
+              }
+            </section>
+          }
+
+          <section class="editor-panel output-panel" aria-labelledby="result-title">
+            <div class="panel-header">
+              <span id="result-title"><dk-icon name="code-xml" />{{ state.t('Resultado','Output') }}</span>
+              <div>
+                @if (item.output === 'html') {
+                  <button class="button small" type="button" [attr.aria-pressed]="preview()" (click)="preview.set(!preview())">
+                    {{ preview() ? state.t('Ver HTML','View HTML') : state.t('Ver vista previa','View preview') }}
+                  </button>
+                }
+                <button type="button" class="icon-button" [disabled]="!output()" (click)="copy()"
+                  [title]="state.t('Copiar resultado','Copy output')" [attr.aria-label]="state.t('Copiar resultado','Copy output')"><dk-icon name="copy" /></button>
+                @if (def.filename) {
+                  <button type="button" class="icon-button" [disabled]="!output()" (click)="download()"
+                    [title]="state.t('Descargar resultado','Download output')" [attr.aria-label]="state.t('Descargar resultado','Download output')"><dk-icon name="download" /></button>
+                }
+                <button type="button" class="icon-button" [disabled]="!output() && !busy()" (click)="edited()"
+                  [title]="busy() ? state.t('Cancelar procesamiento','Cancel processing') : state.t('Limpiar resultado','Clear output')" [attr.aria-label]="busy() ? state.t('Cancelar procesamiento','Cancel processing') : state.t('Limpiar resultado','Clear output')"><dk-icon name="x" /></button>
+              </div>
+            </div>
+            @if (output(); as value) {
+              @if (value.color) { <div class="color-swatch"><span [style.background]="value.color"></span></div> }
+              @if (item.output === 'html' && preview()) {
+                <div class="markdown-preview" tabindex="0" [innerHTML]="value.text"></div>
+              } @else if (value.diff) {
+                <pre class="editor-output diff-output" tabindex="0">@for (part of value.diff; track $index) {<span [class.diff-added]="part.added" [class.diff-removed]="part.removed">{{ part.value }}</span>}</pre>
+              } @else {
+                <pre class="editor-output" tabindex="0">@for (token of tokens(); track $index) {<span [class]="token.color">{{ token.text }}</span>}</pre>
+              }
+            } @else {
+              <div class="output-placeholder"><dk-icon name="terminal" /><span>{{ state.t('El resultado aparecerá aquí.','Output will appear here.') }}</span></div>
+            }
+          </section>
+        </div>
+        <div class="workbench-footer">
+          <span role="status" [class.error-text]="error()">
+            @if (error(); as message) { {{ state.label(message) }} }
+            @else if (feedback(); as message) { {{ state.label(message) }} }
+            @else if (output(); as value) { {{ value.status ? state.label(value.status) : state.t('Resultado disponible.','Output ready.') }} }
+          </span>
+          @if (item.input !== 'none') {
+            <label class="split-control">{{ state.t('División de paneles','Panel split') }}
+              <input type="range" min="28" max="72" [value]="divide()" (input)="divide.set($any($event.target).valueAsNumber)">
+            </label>
+          }
+          <span class="editor-shortcut"><kbd>Ctrl</kbd> <kbd>↵</kbd></span>
+        </div>
+      </form>
+
+      <section class="tool-guide">
+        <h2>{{ state.t('Sobre esta herramienta','About this tool') }}</h2>
+        <p>{{ def.note ? state.label(def.note) : state.label(item.description) }}</p>
+        <a routerLink="/privacy"><dk-icon name="shield-check" />{{ state.t('Procesamiento en el navegador','Browser-side processing') }}</a>
+      </section>
+    } @else {
+      <p class="notice" role="status">{{ loading() ? state.t('Cargando herramienta…','Loading tool…') : error() ? state.label(error()!) : '' }}</p>
+    }
+    @if (related().length) {
+      <section class="recommended">
+        <h2>{{ state.t('Herramientas relacionadas','Related tools') }}</h2>
+        <div class="filter-bar">@for (other of related(); track other.id) {
+          <a class="button" [routerLink]="other.route"><dk-icon [name]="other.icon" />{{ state.label(other.name) }}</a>
+        }</div>
+      </section>
+    }
+  </div>
+} @else {
+  <div class="page-heading"><h1>{{ state.t('Herramienta no disponible','Tool unavailable') }}</h1><a routerLink="/">{{ state.t('Volver al catálogo','Back to catalog') }}</a></div>
+}
